@@ -6,27 +6,29 @@ from django.core.exceptions import PermissionDenied
 from django.urls import reverse_lazy
 from .models import Post
 from .forms import PostForm
-# Create your views here.
 class PostListView(ListView):
     model = Post
     template_name = 'posts/post_list.html'
-    
+
     def dispatch(self, request, *args, **kwargs):
         if not request.user.is_authenticated:
             return redirect('auth:signin')
         return super().dispatch(request, *args, **kwargs)
-    
-    
-    
+
 class PostDetailSlugView(DetailView):
+    model = Post
+    slug_field = 'slug'
+    slug_url_kwarg = 'slug'
     queryset = Post.objects.all()
     template_name = 'posts/post_detail.html'
-    
+
 class PostDeleteView(DeleteView):
     model = Post
     template_name = 'posts/post_confirm_delete.html'
     success_url = 'posts:post-list'
-    
+    slug_field = 'slug'
+    slug_url_kwarg = 'slug'
+
     def get_object(self, queryset=None):
         obj = super().get_object(queryset)
         if obj.user != self.request.user:
@@ -34,8 +36,10 @@ class PostDeleteView(DeleteView):
         return obj
     
 class PostUpdateView(LoginRequiredMixin, UpdateView):
+    model = Post
+    form_class = PostForm
+    template_name = 'posts/post_update.html'
 
-    
     def get_object(self, queryset=None):
         obj = super().get_object(queryset)
         if obj.user != self.request.user:
@@ -45,7 +49,7 @@ class PostUpdateView(LoginRequiredMixin, UpdateView):
     def get_success_url(self):
         return reverse_lazy('posts:post-detail', kwargs={'slug': self.object.slug})
     
-class PostCreateView(CreateView):
+class PostCreateView(LoginRequiredMixin, CreateView):
     form_class = PostForm
     template_name = 'posts/post_create.html'
     success_url = reverse_lazy('posts:post-list')

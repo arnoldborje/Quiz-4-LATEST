@@ -89,7 +89,40 @@ def signin_view(request):
     return render(request, 'auth/signin.html')
 
 def profile_create_view(request):
-    pass
+    if not request.user.is_authenticated:
+        messages.error(request, 'You are not logged in.')
+        return redirect('auth:signin')
+
+    if request.method == 'POST':
+        first_name = request.POST.get('first_name', '').strip()
+        last_name = request.POST.get('last_name', '').strip()
+        bio = request.POST.get('bio', '').strip()
+
+        if not first_name or not last_name:
+            messages.error(request, 'First name and last name are required.')
+            return render(request, 'auth/profile_create.html', {
+                'first_name': first_name,
+                'last_name': last_name,
+                'bio': bio,
+            })
+
+
+        if Profile.objects.filter(user=request.user).exists():
+            messages.info(request, 'Profile already exists.')
+            return redirect('auth:profile_view')
+
+
+        profile = Profile.objects.create(
+            user=request.user,
+            first_name=first_name,
+            last_name=last_name,
+            bio=bio
+        )
+        messages.success(request, 'Profile created successfully!')
+        return redirect('auth:profile_view')
+
+    return render(request, 'auth/profile_create.html')
+
 def profile_view(request):
     if not request.user.is_authenticated:
         messages.error(request, 'Please sign in first.')
